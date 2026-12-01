@@ -2,7 +2,7 @@ import { useState } from 'react'
 import heroImg from './assets/hero.png'
 import reactLogo from './assets/react.svg'
 import viteLogo from './assets/vite.svg'
-import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import Login from './pages/login'
 import Project from './pages/projects'
 import Tasks from './pages/tasks'
@@ -33,6 +33,7 @@ function App() {
         <Route path ="/settings" element={<Settings/>}/>
         <Route path ="/register" element={<Register/>}/>
         <Route path ="/admin" element={<Admin/>}>
+           <Route index element={<Navigate to="admindashboard" replace />}/>
            <Route path ="admindashboard" element={<Admindashboard/>}/>
            <Route path ="adminuserdetails" element={<Adminuserdetails/>}/>
            <Route path ="adminsettings" element={<Adminsettings/>}/>

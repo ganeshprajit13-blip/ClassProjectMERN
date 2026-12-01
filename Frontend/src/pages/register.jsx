@@ -1,27 +1,29 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
+import { useState } from "react";
 import { registerschema } from "../component/formschema/registerschema"
 import { useNavigate } from "react-router-dom";
 import API from "../component/api";
 
 function Register() {
     const navigate = useNavigate();
-    const{register, handleSubmit, formState:{errors}} = useForm({
+    const [submitError, setSubmitError] = useState("");
+    const{register, handleSubmit, formState:{errors, isSubmitting}} = useForm({
         resolver: zodResolver(registerschema)
     })
     const onSubmit1=async(data)=>{
-        console.log(data)
+        setSubmitError("");
         try{
             const response=await API.post("/api/users/register",data)
             if(response.data.success==true){
                alert("Registration successful!")
                navigate("/")
             }else{
-                console.log()
+                setSubmitError(response.data.message || "Registration failed. Please try again.");
             }
         
         }catch(error){
-            console.log(error.response.data)
+            setSubmitError(error.response?.data?.message || "Unable to register. Please try again.");
         }
     } 
     
@@ -45,7 +47,10 @@ function Register() {
             className="border border-gray-300 p-2 rounded focus:outline-none focus:ring-2 focus:ring-black-400 mb-3"/>
             <p className="text-red-500 text-sm">
                 {errors.age?.message}</p>
-            <button type="submit" className="bg-blue-500 text-black p-2 rounded hover:bg-green-700 font-semibold">Button</button>
+            {submitError && <p role="alert" className="text-red-500 text-sm mb-3">{submitError}</p>}
+            <button type="submit" disabled={isSubmitting} className="bg-blue-500 text-black p-2 rounded hover:bg-green-700 font-semibold disabled:opacity-50">
+                {isSubmitting ? "Submitting..." : "Register"}
+            </button>
         </form>
         </div>
     );
