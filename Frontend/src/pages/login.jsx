@@ -1,26 +1,18 @@
 import { useState } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import API from '../component/api';
-import { email } from 'zod';
 
 function Login() {
-  //const [email, setEmail] = useState(" ")
-  //const [pass,setPass] = useState(" ")
-  const location=useLocation();
   const [logindata,setLogindata]=useState({
-    email:" ",
-    password:" "
+    email:"",
+    password:""
   })
-  //const location=useLocation();
-  const [registerdata,setRegisterdata]=useState({
-    email:" ",
-    password:" "
-  })
+  const [submitError, setSubmitError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const navigate=useNavigate();
 
   function handlechange(e){
-    e.preventDefault();
     setLogindata({
       ...logindata,
       [e.target.name]:e.target.value
@@ -29,37 +21,37 @@ function Login() {
   }
   const formsubmit=async(event)=>{
     event.preventDefault();
-  try{
-            const response=await API.post("/api/users/login",logindata)
-            if(response.data.success==true){
-               alert("login successful!")
-               navigate("/dashboard",{state:response.data.message})
-            }
-        }catch(error){
-        console.log(error)
+    setSubmitError("");
+    setIsSubmitting(true);
+    try {
+      const response = await API.post("/api/users/login", logindata);
+      if (response.data.success === true) {
+        navigate("/dashboard", { state: response.data.message });
+      } else {
+        setSubmitError(response.data.message || "Login failed. Please try again.");
+      }
+    } catch (error) {
+      setSubmitError(
+        axios.isAxiosError(error)
+          ? error.response?.data?.message || "Unable to log in. Check your connection and try again."
+          : "Unable to log in. Please try again."
+      );
+    } finally {
+      setIsSubmitting(false);
     }
-    } 
+  }
   return(
   <div className="h-screen bg-white-100 flex justify-center items-center">
-    {/*}
-    <div>
-      <label>Email:</label>
-      <input type="email" placeholder="Enter your email" required value={email} onChange={(e)=>setEmail(e.target.value)}></input>
-      <br></br>
-      <label>Password:</label>
-      <input type="password" placeholder="Enter your password" required value={pass} onChange={(e)=>setPass(e.target.value)}></input>
-      <br></br>
-      <button type="submit" onClick={console.log(name,email,pass)}>Submit</button>
-      <button type="submit" onClick={()=>print()}>Submit</button>
-    </div>
-    */}
-    <form onSubmit={formsubmit}className="bg-white p-2 rounded-lg shadow-md w-80 flex flex-col gap-3">
+    <form onSubmit={formsubmit} className="bg-white p-2 rounded-lg shadow-md w-80 flex flex-col gap-3">
       <h1 className="font-bold text-center">LOGIN</h1>
       <input type="email" placeholder="Enter your email" required name="email" onChange={handlechange}
       className="border border-gray-300 p-2 rounded focus:outline-none focus:ring-2 focus:ring-black-400"/>
       <input type="password" placeholder="Enter your password" required name="password" onChange={handlechange}
      className="border border-gray-300 p-2 rounded focus:outline-none focus:ring-2 focus:ring-black-400"/>
-      <button type="submit" className="bg-blue-500 text-black p-2 rounded hover:bg-green-700 font-semibold">Submit</button>
+      {submitError && <p role="alert" className="text-red-500 text-sm">{submitError}</p>}
+      <button type="submit" disabled={isSubmitting} className="bg-blue-500 text-black p-2 rounded hover:bg-green-700 font-semibold disabled:opacity-50">
+        {isSubmitting ? "Submitting..." : "Submit"}
+      </button>
     </form>
   </div>
   )
