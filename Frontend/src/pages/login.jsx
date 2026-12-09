@@ -1,60 +1,86 @@
-import { useState } from 'react'
-import { useNavigate } from 'react-router-dom';
-import axios from 'axios';
-import API from '../component/api';
-
+import { useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
+import API from "../components/api";
+import {jwtDecode} from "jwt-decode"
 function Login() {
-  const [logindata,setLogindata]=useState({
-    email:"",
-    password:""
-  })
-  const [submitError, setSubmitError] = useState("");
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const navigate=useNavigate();
+  //const[email, setEmail] = useState("")
+  //const[pass, setPass] = useState("")
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [logindata, setLogindata] = useState({
+    email: "",
+    password: "",
+  });
 
-  function handlechange(e){
+  function handlechange(e) {
+    e.preventDefault();
     setLogindata({
       ...logindata,
-      [e.target.name]:e.target.value
-  })
+      [e.target.name]: e.target.value,
+    });
+  }
 
-  }
-  const formsubmit=async(event)=>{
+  const handlesubmit = async (event) => {
     event.preventDefault();
-    setSubmitError("");
-    setIsSubmitting(true);
-    try {
-      const response = await API.post("/api/users/login", logindata);
-      if (response.data.success === true) {
-        navigate("/dashboard", { state: response.data.message });
-      } else {
-        setSubmitError(response.data.message || "Login failed. Please try again.");
+    try{
+      const response = await API.post("/api/auth/login", logindata)
+      if(response.data.success === true){
+        
+        localStorage.setItem("token", response.data.token)
+        const decode = jwtDecode(response.data.token)
+        console.log(decode)
+        if(decode.role === "admin"){
+          alert("login success");
+          navigate("/admin/dashboard", {state: response.data.user})
+        }else{
+          alert("login success");
+          navigate("/dashboard", {state: response.data.user})
+        }
       }
-    } catch (error) {
-      setSubmitError(
-        axios.isAxiosError(error)
-          ? error.response?.data?.message || "Unable to log in. Check your connection and try again."
-          : "Unable to log in. Please try again."
-      );
-    } finally {
-      setIsSubmitting(false);
+    } catch(error){
+      console.log(error.response.data);
     }
-  }
-  return(
-  <div className="h-screen bg-white-100 flex justify-center items-center">
-    <form onSubmit={formsubmit} className="bg-white p-2 rounded-lg shadow-md w-80 flex flex-col gap-3">
-      <h1 className="font-bold text-center">LOGIN</h1>
-      <input type="email" placeholder="Enter your email" required name="email" onChange={handlechange}
-      className="border border-gray-300 p-2 rounded focus:outline-none focus:ring-2 focus:ring-black-400"/>
-      <input type="password" placeholder="Enter your password" required name="password" onChange={handlechange}
-     className="border border-gray-300 p-2 rounded focus:outline-none focus:ring-2 focus:ring-black-400"/>
-      {submitError && <p role="alert" className="text-red-500 text-sm">{submitError}</p>}
-      <button type="submit" disabled={isSubmitting} className="bg-blue-500 text-black p-2 rounded hover:bg-green-700 font-semibold disabled:opacity-50">
-        {isSubmitting ? "Submitting..." : "Submit"}
-      </button>
-    </form>
-  </div>
-  )
+  };
+  return (
+    <>
+      <div className="flex flex-col justify-center items-center h-screen bg-gray-400">
+        <div className="text-blue-950 font-bold text-3xl mb-2">Login</div>
+        {/*}
+      <input type="email" required placeholder="Enter your email" value={email} onChange={(e)=>setEmail(e.target.value)}/>
+      <input type="password" required placeholder="Enter your password" value={pass} onChange={(e)=>{setPass(e.target.value)} }/>
+      <button type="submit" onClick={()=>console.log(email,pass)}>Submit</button>
+      <button type="submit" onClick={()=>print()}>Submit</button>
+      */}
+
+        <form onSubmit={handlesubmit} className="flex flex-col gap-3 bg-white p-4 rounded-2xl w-fit items-center">
+          
+          <label htmlFor="username" className="font-bold text-xl">User Name</label>
+          <label htmlFor="password" className="font-bold text-xl">Password</label>
+
+          <input
+            type="email"
+            required
+            id="username"
+            placeholder="Enter your email"
+            name="email"
+            onChange={handlechange}
+            className="p-2 border border-gray-400 w-80 rounded-2xl mb-5"
+          />
+          <input
+            type="password"
+            required
+            id="password"
+            placeholder="Enter your password"
+            name="password"
+            onChange={handlechange}
+            className="p-2 border border-gray-400 w-80 rounded-2xl"
+          />
+
+          <button type="submit" className="mt-10 bg-green-500 w-fit px-10 py-3 rounded-4xl">Submit</button>
+        </form>
+      </div>
+    </>
+  );
 }
 
-export default Login
+export default Login;

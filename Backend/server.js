@@ -1,35 +1,48 @@
-require("dotenv").config();
+const express = require("express")
+const cors = require("cors")
 
-const express = require("express");
-const cors = require("cors");
-const connectDB = require("./config/db");
-const userRoutes = require("./routes/userRoutes");
-const { getUsers } = require("./controller/userController");
 
-const app = express();
-const PORT = process.env.PORT || 5000;
+const connectDB = require("./config/db")
+const dotenv = require("dotenv")
+dotenv.config()
+connectDB()
 
-app.use(cors());
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+const authRoutes = require("./routes/authRoutes")
+const userRoutes = require("./routes/userRoutes")
 
-app.use("/api/users", userRoutes);
-app.get("/api/get", getUsers);
+const errormiddleware = require("./middleware/errorhandlingmiddleware")
+const limiter = require("./middleware/ratelimitmiddleware");
+const app = express()
+app.set("trust proxy", 1);
 
-app.get("/", (req, res) => {
-  res.json({ message: "Backend server is running" });
-});
+const allowedorigins = [
+    "http://localhost:5173",
+    "https://pulsework-ai.vercel.app"
 
-const startServer = async () => {
-  try {
-    await connectDB();
-    app.listen(PORT, () => {
-      console.log(`Server running on port ${PORT}`);
-    });
-  } catch (error) {
-    console.error("Failed to start server:", error.message);
-    process.exit(1);
-  }
-};
+]
 
-startServer();
+const corsOptions = {
+    origin: function(origin, callback){
+        if(!origin){
+            return callback(null, true)
+        }
+        if(allowedorigins.includes(origin)){
+            callback(null, true);
+        }else{
+            callback(new Error("Not allowed by CORS"))
+        }
+    },
+    methods: ["GET", "POST", "PUT", "DELETE", "PATCH"],
+    allowedHeader: ["Content-type","Authorization"]
+}
+app.use(cors(corsOptions))
+app.use(express.json())
+
+
+app.use(limiter)
+app.use("/api/auth", authRoutes);
+app.use("/api/users",limiter, userRoutes);
+app.use(errormiddleware)
+app.listen(5001,()=>{
+    console.log("Server is running on port 5001")
+})
