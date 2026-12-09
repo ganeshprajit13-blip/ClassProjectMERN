@@ -18,10 +18,7 @@ const getusers = async(req,res,next) => {
             data: users
         })
     } catch(error){
-        res.status(500).json({
-            success: false,
-            message: error.message
-        })
+        next(error)
     }
 }
 
@@ -35,10 +32,7 @@ const getuserbyId = async (req, res,next) =>{
             data: userdata
         })
     }catch(error){
-        res.status(500).json({
-            success:false,
-            message: error.message
-        })
+        next(error)
     }
 }
 
@@ -105,7 +99,7 @@ const uploadProfilePhoto = async (req, res,next) => {
 
     // Upload image to S3
     const command = new PutObjectCommand({
-      Bucket: process.env.AWS_S3_BUCKET_NAME,
+      Bucket: process.env.AWS_BUCKET_NAME,
       Key: fileName,
       Body: req.file.buffer,
       ContentType: req.file.mimetype
@@ -163,7 +157,7 @@ const getProfilePhoto = async (req, res,next) => {
 
     // Create a command to retrieve the S3 object
     const command = new GetObjectCommand({
-      Bucket: process.env.AWS_S3_BUCKET_NAME,
+      Bucket: process.env.AWS_BUCKET_NAME,
       Key: user.profilePhotoKey
     });
 
@@ -180,11 +174,7 @@ const getProfilePhoto = async (req, res,next) => {
 
   } catch (error) {
     console.error("Profile photo retrieval error:", error);
-
-    return res.status(500).json({
-      success: false,
-      message: "Failed to retrieve profile photo"
-    });
+    next(error)
   }
 };
 

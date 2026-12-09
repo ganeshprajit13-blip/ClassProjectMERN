@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import API from "../../components/api";
+import API from "../../component/api";
 import { useState } from "react";
 import axios from "axios";
 
